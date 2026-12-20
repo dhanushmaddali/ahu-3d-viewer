@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AHU • Smart Digital Twin</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="labels"></div>
+<div id="intro" class="intro"><div class="intro-logo">AHU</div><div class="intro-sub">Smart Digital Twin</div></div>
+
+<header class="hud glass" id="hud">
+  <div class="brand">
+    <span class="logo">AHU</span>
+    <span class="site" id="siteName">Smart Digital Twin</span>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span class="k">AHUs running</span><span class="v" id="ahuRun">-</span></div>
+    <div class="kpi"><span class="k">Alarms</span><span class="v" id="alarmCount">-</span></div>
+    <div class="kpi"><span class="k">Outdoor</span><span class="v" id="oat">-</span></div>
+    <div class="kpi"><span class="k">RH</span><span class="v" id="rh">-</span></div>
+    <div class="kpi"><span class="k">CO₂</span><span class="v" id="co2">-</span></div>
+  </div>
+  <span class="badge" id="modeBadge">DEMO</span>
+</header>
+
+<aside class="legend glass" id="legend">
+  <div class="legend-title">Status</div>
+  <div class="item"><span class="sw ok"></span>Running</div>
+  <div class="item"><span class="sw stop"></span>Stopped</div>
+  <div class="item"><span class="sw alarm"></span>Alarm</div>
+  <div class="legend-title">Floor</div>
+  <div class="seg" id="floorSeg">
+    <button data-floor="all" class="on">Both</button>
+    <button data-floor="12">12F</button>
+    <button data-floor="11">11F</button>
+  </div>
+</aside>
+
+<nav class="controls glass" id="controls">
+  <button id="btnReset">Reset view</button>
+  <button id="btnRotate">Auto-rotate</button>
+  <button id="btnLabels" class="on">Labels</button>
+  <button id="btnSettings" class="primary">Connect</button>
+</nav>
+
+<section id="panel" class="panel glass" hidden></section>
+<div id="toast" class="toast" hidden></div>
+
+<div id="settings" class="modal" hidden>
+  <div class="card glass">
+    <h2>Data source</h2>
+    <p class="muted">Demo uses simulated values. Live reads the AHU backend.</p>
+    <label class="radio"><input type="radio" name="mode" value="demo"> Demo (simulated)</label>
+    <label class="radio"><input type="radio" name="mode" value="live"> Live (backend)</label>
+    <label class="field">Server address<input id="setUrl" placeholder="http://127.0.0.1:8000" autocomplete="off"></label>
+    <label class="field">API key<input id="setKey" type="password" placeholder="API key" autocomplete="off"></label>
+    <div class="row">
+      <button id="btnTest">Test</button>
+      <span class="spacer"></span>
+      <button id="btnCancel">Cancel</button>
+      <button id="btnSave" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
