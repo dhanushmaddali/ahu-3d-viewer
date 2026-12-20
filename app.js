@@ -22,7 +22,25 @@ const P = { bg: 0xdfe9f1, grid: 0x0d9488, gridLine: 0xb9c8d8, slab: 0xcbd5e1,
 
 // ---------- settings ----------
 const SETTINGS_KEY = 'ahu3d.settings';
-const SAME_ORIGIN = location.protocol.startsWith('http') ? location.origin : 'http://127.0.0.1:8000';
+const DEFAULT_API_BASE = 'https://gxrpugiakbmctzxquvld.supabase.co/functions/v1/ahu-api';
+const requestedApiBase = new URLSearchParams(location.search).get('apiBase');
+const twinPath = location.pathname.lastIndexOf('/twin/');
+const SAME_ORIGIN = (() => {
+  if (!location.protocol.startsWith('http')) return DEFAULT_API_BASE;
+  if (requestedApiBase) {
+    try {
+      const candidate = new URL(requestedApiBase);
+      if (candidate.protocol === 'https:' &&
+          (candidate.hostname === 'supabase.co' || candidate.hostname.endsWith('.supabase.co')) &&
+          candidate.pathname.replace(/\/+$/, '') === '/functions/v1/ahu-api' &&
+          !candidate.username && !candidate.password && !candidate.search && !candidate.hash) {
+        return candidate.href.replace(/\/+$/, '');
+      }
+    } catch { /* ignore invalid URL parameters */ }
+  }
+  if (location.hostname === 'dhanushmaddali.github.io') return DEFAULT_API_BASE;
+  return `${location.origin}${twinPath >= 0 ? location.pathname.slice(0, twinPath) : ''}`;
+})();
 let settings = { mode: 'demo', url: SAME_ORIGIN, key: '' };
 try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { /* ignore */ }
 
@@ -31,9 +49,9 @@ class DemoSource {
   constructor() {
     this.name = 'Demo';
     this.oat = 36.8; this.rh = 47.2; this.co2 = 424;
-    this.units = [];
-    for (let i = 1; i <= 5; i++) this.units.push(this.make('11', i));
-    for (let i = 1; i <= 4; i++) this.units.push(this.make('12', i));
+    this.equipment = [];
+    for (let i = 1; i <= 5; i++) this.equipment.push(this.make('11', i));
+    for (let i = 1; i <= 4; i++) this.equipment.push(this.make('12', i));
   }
   make(floor, idx) {
     const running = !(floor === '11' && idx === 2);
@@ -45,7 +63,7 @@ class DemoSource {
     };
   }
   tick() {
-    for (const u of this.units) {
+    for (const u of this.equipment) {
       if (u.running) {
         u.sat = clamp(u.sat + rnd(-0.1, 0.1), 17, 22);
         u.rat = clamp(u.rat + rnd(-0.1, 0.1), 20, 25);
@@ -68,16 +86,16 @@ class DemoSource {
       sat: u.sat, rat: u.rat, co2: u.co2, power_kw: u.power, alarm_count: this.alarmsOf(u).length };
   }
   async site() {
-    const alarms = this.units.reduce((n, u) => n + this.alarmsOf(u).length, 0);
+    const alarms = this.equipment.reduce((n, u) => n + this.alarmsOf(u).length, 0);
     return {
       name: 'Smart Digital Twin - Demo Site', source: this.name,
-      running: this.units.filter((u) => u.running).length, total: this.units.length, alarms,
+      running: this.equipment.filter((u) => u.running).length, total: this.equipment.length, alarms,
       env: { OAT: fmt(this.oat, '°C'), OA_RH: fmt(this.rh, '%RH'), OA_CO2: fmt(this.co2, 'ppm') },
     };
   }
-  async units() { return this.units.map((u) => this.summary(u)); }
+  async units() { return this.equipment.map((u) => this.summary(u)); }
   async detail(id) {
-    const u = this.units.find((x) => x.id === id);
+    const u = this.equipment.find((x) => x.id === id);
     if (!u) throw new Error('Unknown unit');
     const p = (label, display, alarm = false) => ({ label, display, alarm });
     const points = {
@@ -157,10 +175,10 @@ function toast(msg, isError = false) {
 // ---------- connection ----------
 async function connect() {
   // first visit on a page served by the backend: use it as the live source if it is reachable
-  if (!localStorage.getItem(SETTINGS_KEY) && location.protocol.startsWith('http')) {
+  if (!localStorage.getItem(SETTINGS_KEY) && location.protocol.startsWith('http') && settings.key) {
     try {
-      const r = await fetch(location.origin + '/api/health');
-      if (r.ok) settings = { ...settings, mode: 'live', url: location.origin };
+      const r = await fetch(SAME_ORIGIN + '/api/health');
+      if (r.ok) settings = { ...settings, mode: 'live', url: SAME_ORIGIN };
     } catch { /* not served by the backend */ }
   }
   if (settings.mode === 'demo') {
